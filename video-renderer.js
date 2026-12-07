@@ -4,6 +4,7 @@
   const WIDTH = 1080;
   const HEIGHT = 1920;
   const FPS = 30;
+  const IMAGE_CREDITS_SECONDS = 12;
   const COLORS = {
     "Cinema sombrio": ["#101116", "#29212b", "#c3f261"],
     "Arquivo documental": ["#111515", "#343128", "#d9c98b"],
@@ -750,7 +751,30 @@
     context.stroke();
   }
 
-  function drawVisual(context, segment, project, time, accent, palette) {
+  function drawImageCover(context, image, time) {
+    const imageWidth = image.naturalWidth || image.width;
+    const imageHeight = image.naturalHeight || image.height;
+    const scale = Math.max(WIDTH / imageWidth, HEIGHT / imageHeight) * (1.04 + Math.sin(time * 0.12) * 0.012);
+    const width = imageWidth * scale;
+    const height = imageHeight * scale;
+    context.drawImage(image, (WIDTH - width) / 2, (HEIGHT - height) / 2, width, height);
+  }
+
+  function drawVisual(context, segment, time) {
+    if (!segment.sceneImage) {
+      throw new Error("Uma imagem da cena não foi carregada; o renderizador não pode substituí-la por um fundo genérico.");
+    }
+    drawImageCover(context, segment.sceneImage, time);
+    const photoShade = context.createLinearGradient(0, 0, 0, HEIGHT);
+    photoShade.addColorStop(0, "rgba(5,6,9,.42)");
+    photoShade.addColorStop(0.35, "rgba(5,6,9,.08)");
+    photoShade.addColorStop(0.7, "rgba(5,6,9,.28)");
+    photoShade.addColorStop(1, "rgba(5,6,9,.68)");
+    context.fillStyle = photoShade;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+
+  function drawProceduralVisual(context, segment, project, time, accent, palette) {
     const sceneType = segment.visualType || classifySceneVisual(segment, project);
     const glow = context.createRadialGradient(550 + Math.sin(time * 0.16) * 100, 670, 20, 550, 720, 1050);
     glow.addColorStop(0, palette[1]);
@@ -836,8 +860,8 @@
           context.stroke();
         }
       }
-      context.globalAlpha = 1;
-    }
+      }
+    context.globalAlpha = 1;
     context.restore();
 
     const fade = context.createLinearGradient(0, 650, 0, HEIGHT);
@@ -863,11 +887,75 @@
     context.fillRect(0, 0, WIDTH, HEIGHT);
   }
 
+  function drawImageCredits(context, project, accent, palette) {
+    const background = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    background.addColorStop(0, palette[0]);
+    background.addColorStop(1, palette[1]);
+    context.fillStyle = background;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+
+    context.fillStyle = accent;
+    context.font = "700 36px 'DM Sans', sans-serif";
+    context.textAlign = "center";
+    context.fillText("CRÉDITOS DAS IMAGENS", WIDTH / 2, 300);
+    const credits = project.imageCredits || [];
+    const hasGeneratedImages = credits.some((credit) => credit.source === "gemini");
+    const hasCommonsImages = credits.some((credit) => credit.source !== "gemini");
+    const subtitle = hasGeneratedImages && hasCommonsImages
+      ? "Wikimedia Commons · imagens geradas por IA com Google Gemini"
+      : hasGeneratedImages
+        ? "Imagens geradas por IA com Google Gemini"
+        : "Imagens licenciadas · Wikimedia Commons";
+    context.fillStyle = "#f4f1f5";
+    context.font = "400 24px 'DM Sans', sans-serif";
+    context.fillText(subtitle, WIDTH / 2, 348);
+    context.textAlign = "left";
+
+    const rowHeight = Math.min(260, Math.floor(1150 / Math.max(credits.length, 1)));
+    credits.forEach((credit, index) => {
+      const top = 430 + index * rowHeight;
+      context.fillStyle = accent;
+      context.font = "600 20px 'DM Sans', sans-serif";
+      const sourceLabel = credit.source === "gemini" ? " · IMAGEM GERADA POR IA" : "";
+      context.fillText(`CENA ${String(index + 1).padStart(2, "0")} · ${credit.sceneTitle}${sourceLabel}`, 76, top, 920);
+      context.fillStyle = "#f4f1f5";
+      context.font = "600 28px 'Space Grotesk', sans-serif";
+      wrapLines(context, credit.title, 920, 2).forEach((line, lineIndex) =>
+        context.fillText(line, 76, top + 42 + lineIndex * 34)
+      );
+      context.fillStyle = "rgba(238,234,242,.82)";
+      context.font = "400 22px 'DM Sans', sans-serif";
+      if (credit.source === "gemini") {
+        context.fillText("Gerada por Google Gemini · conteúdo sintético", 76, top + 115, 920);
+        context.fillText("Inclui marca d'água SynthID", 76, top + 146, 920);
+      } else {
+        context.fillText(`Autor: ${credit.creator} · Licença: ${credit.license}`, 76, top + 115, 920);
+        context.fillStyle = "rgba(238,234,242,.72)";
+        context.font = "400 18px 'DM Sans', sans-serif";
+        wrapLines(context, credit.licenseUrl || "Licença aberta conforme a página da imagem", 920, 1).forEach((line, lineIndex) =>
+          context.fillText(line, 76, top + 146 + lineIndex * 23)
+        );
+        wrapLines(context, credit.sourceUrl, 920, 2).forEach((line, lineIndex) =>
+          context.fillText(line, 76, top + 174 + lineIndex * 23)
+        );
+      }
+      if (index < credits.length - 1) {
+        context.fillStyle = "rgba(255,255,255,.14)";
+        context.fillRect(76, top + rowHeight - 14, WIDTH - 152, 1);
+      }
+    });
+    context.textAlign = "left";
+  }
+
   function drawFrame(context, project, timeline, cues, elapsed, videoDuration, speechDuration) {
     const palette = COLORS[project.style] || COLORS["Cinema sombrio"];
     const accent = palette[2];
+    if (elapsed >= speechDuration && project.imageCredits?.length) {
+      drawImageCredits(context, project, accent, palette);
+      return;
+    }
     const segment = timeline.find((item) => elapsed >= item.start && elapsed < item.end) || timeline[timeline.length - 1];
-    drawVisual(context, segment, project, elapsed, accent, palette);
+    drawVisual(context, segment, elapsed);
 
     context.fillStyle = "rgba(9,9,12,.55)";
     roundedRect(context, 70, 72, 330, 45, 22);
@@ -1001,11 +1089,18 @@
     return captions.cues;
   }
 
-  async function render(project, audioBase64, onProgress) {
+  async function render(project, audioBase64, sceneImages, onProgress) {
     const format = recorderFormat();
     const narrationSegments = project.narrationSegments;
     if (!Array.isArray(narrationSegments) || narrationSegments.length < 2) {
       throw new Error("O projeto não tem narração suficiente para renderizar.");
+    }
+    if (!Array.isArray(sceneImages) || sceneImages.length !== project.scenes.length ||
+        sceneImages.some((asset) => !asset?.image)) {
+      throw new Error("O vídeo precisa de uma imagem para cada cena.");
+    }
+    if (!Array.isArray(project.imageCredits) || project.imageCredits.length !== sceneImages.length) {
+      throw new Error("O vídeo precisa incluir os créditos de todas as imagens.");
     }
     const canvas = document.createElement("canvas");
     canvas.width = WIDTH;
@@ -1025,11 +1120,12 @@
       if (!Number.isFinite(voiceBuffer.duration) || voiceBuffer.duration <= 0) {
         throw new Error("O Gemini retornou uma narração vazia.");
       }
-      const videoDuration = Math.max(project.durationSeconds, Math.ceil(voiceBuffer.duration));
+      const videoDuration = Math.max(project.durationSeconds, Math.ceil(voiceBuffer.duration) + IMAGE_CREDITS_SECONDS);
       const timeline = makeTimeline(narrationSegments, voiceBuffer.duration);
+      let sceneIndex = 0;
       timeline.forEach((segment) => {
-        segment.visualText = normalizeVisual(`${segment.title} ${segment.visual} ${segment.text}`);
-        segment.visualType = classifySceneVisual(segment, project);
+        const imageIndex = segment.kind === "hook" ? 0 : sceneIndex++;
+        segment.sceneImage = sceneImages[imageIndex]?.image;
       });
       const cues = setProjectTimings(project, timeline, voiceBuffer.duration, videoDuration);
       canvasStream = canvas.captureStream(FPS);
