@@ -23,7 +23,7 @@
         <button class="nav-link" type="button" data-page="projects"><span aria-hidden="true">▱</span> Meus projetos <span class="nav-count" id="project-count">0</span></button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="plan-card"><span class="plan-icon">✳</span><strong>Uma ideia vira história.</strong><p>Monte o Short com voz, trilha, animações e legendas.</p><span class="plan-model">GEMINI 3.8 FLASH</span></div>
+        <div class="plan-card"><span class="plan-icon">✳</span><strong>Uma ideia vira história.</strong><p>Monte o Short com voz, trilha, imagens e legendas.</p><span class="plan-model">GEMINI 3.8 FLASH</span></div>
         <div class="sidebar-foot">SEUS PROJETOS FICAM NESTE DISPOSITIVO.</div>
       </div>
     </aside>
@@ -38,7 +38,7 @@
         <div class="page-heading">
           <div class="eyebrow"><span></span> SEU ESTÚDIO DE CRIAÇÃO</div>
           <h1>Uma boa história<br>merece ser <em>contada.</em></h1>
-          <p>Gere roteiro, narração, trilha original, cenas animadas e legendas em um vídeo final pronto para postar.</p>
+          <p>Gere roteiro, narração, trilha original, imagens relacionadas ao tema e legendas em um vídeo final pronto para revisar.</p>
         </div>
 
         <div class="studio-grid">
@@ -69,7 +69,7 @@
 
           <section class="preview-card" aria-label="Roteiro e cenas gerados">
             <div class="preview-topline"><span><i></i> PAINEL DE CRIAÇÃO</span><span class="preview-tools">NOIR STUDIO</span></div>
-            <div class="preview-empty" id="preview-empty"><div class="empty-art">✳</div><span class="empty-kicker">SEU PRÓXIMO SHORT</span><h2>A próxima história<br>começa com <em>uma ideia.</em></h2><p>Gere o roteiro e baixe o vídeo editado com voz, trilha e legendas.</p><div class="empty-list"><span>01 · Roteiro e narração Gemini</span><span>02 · Animações, trilha e legendas</span><span>03 · Arquivo de vídeo pronto para upload</span></div></div>
+            <div class="preview-empty" id="preview-empty"><div class="empty-art">✳</div><span class="empty-kicker">SEU PRÓXIMO SHORT</span><h2>A próxima história<br>começa com <em>uma ideia.</em></h2><p>Gere o roteiro e baixe o vídeo editado com voz, trilha, imagens e legendas.</p><div class="empty-list"><span>01 · Roteiro e narração Gemini</span><span>02 · Imagens do Commons com fallback de IA</span><span>03 · Trilha, legendas e vídeo pronto para revisar</span></div></div>
             <div class="preview-result hidden" id="preview-result">
               <div class="result-header"><div><span class="result-kicker">ROTEIRO GEMINI · REVISE ANTES DE PUBLICAR</span><h2 id="result-title"></h2></div><button class="copy-button" id="copy-script" type="button" aria-label="Copiar roteiro">▢</button></div>
               <div class="result-meta"><span id="result-niche"></span><span>·</span><strong id="result-duration"></strong><span>·</span><span id="result-scenes"></span></div>
@@ -80,12 +80,12 @@
               <div class="scene-list" id="scene-list"></div>
               <div class="video-build-status hidden" id="video-build-status" role="status" aria-live="polite"><span id="video-build-label"></span><progress id="video-progress" max="100" value="0"></progress></div>
               <div class="video-preview-wrap hidden" id="video-preview-wrap"><video id="video-preview" controls playsinline></video><span id="video-format-label"></span></div>
-              <div class="result-actions"><button class="generate-video-button" id="render-video" type="button">Gerar vídeo completo</button><a class="download-video-button hidden" id="export-video">↓ Baixar vídeo final</a><button class="export-button" id="export-project" type="button">↓ JSON</button><button class="export-button" id="export-srt" type="button">↓ SRT</button><button class="new-project-button" id="new-project" type="button">Novo Short ↗</button></div>
+              <div class="result-actions"><button class="generate-video-button" id="render-video" type="button">Gerar vídeo completo</button><button class="download-video-button hidden" id="export-video" type="button">↓ Baixar vídeo final</button><button class="export-button" id="export-project" type="button">↓ JSON</button><button class="export-button" id="export-srt" type="button">↓ SRT</button><button class="new-project-button" id="new-project" type="button">Novo Short ↗</button></div>
             </div>
             <div class="preview-foot"><span>FEITO PARA HISTÓRIAS SEM ROSTO.</span><span>1080P · 9:16</span></div>
           </section>
         </div>
-        <div class="bottom-note" id="bottom-note"><span>i</span><p><strong>O arquivo final inclui voz, trilha original, animações e legendas queimadas.</strong> As cenas são motion graphics, não filmagens realistas. Revise o conteúdo antes de publicar; mantenha esta página aberta durante a renderização.</p></div>
+        <div class="bottom-note" id="bottom-note"><span>i</span><p><strong>O arquivo inclui narração, trilha, imagens e legendas queimadas.</strong> O estúdio prioriza imagens abertas do Wikimedia Commons e gera uma imagem com Gemini quando não encontra uma adequada. A geração de imagens não está disponível na cota gratuita da API e pode gerar cobrança no Google. Revise as imagens e os créditos antes de publicar; mantenha esta página aberta durante a renderização.</p></div>
       </section>
 
       <section class="page-section projects-page hidden" id="projects-page">
@@ -100,7 +100,7 @@
   <dialog class="modal" id="gemini-dialog">
     <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form>
     <div class="modal-mark">✦</div><span class="result-kicker">GEMINI · COTA GRATUITA*</span><h2>Conecte o Gemini<br>ao seu estúdio.</h2>
-    <p>Use uma chave própria do Google AI Studio. Roteiro e narração são enviados diretamente do navegador ao Gemini.</p>
+    <p>Use uma chave própria do Google AI Studio. Roteiro, narração e imagens de fallback vão diretamente ao Gemini; as buscas de imagens licenciadas consultam o Wikimedia Commons.</p>
     <form id="gemini-form"><label for="gemini-key">Sua chave da API Gemini</label><div class="key-field"><input id="gemini-key" type="password" autocomplete="off" placeholder="Cole sua chave do Google AI Studio"><button id="toggle-key" type="button">Mostrar</button></div>
       <small>A chave fica apenas na memória desta página; é apagada ao recarregar ou fechar.</small>
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Criar ou copiar uma chave no Google AI Studio ↗</a>
@@ -108,6 +108,6 @@
       <div class="modal-actions"><button class="disconnect-button hidden" id="disconnect-gemini" type="button">Desconectar</button><button class="dialog-ok" type="submit">Entendi · conectar nesta página</button></div><div class="modal-message" id="gemini-message" role="status"></div>
     </form>
   </dialog>
-  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Vídeo completo,<br>pronto para exportar.</h2><p>O Gemini cria o roteiro e a narração. O estúdio anima cenas gráficas, compõe uma trilha instrumental original, queima as legendas e exporta um vídeo vertical. As imagens são motion graphics locais, não filmagens realistas. O roteiro é enviado como interação temporária armazenada para acompanhar o processamento do Gemini; a aplicação solicita a exclusão após receber o resultado. O arquivo fica neste dispositivo; faça upload para o YouTube manualmente.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
+  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Vídeo completo,<br>pronto para exportar.</h2><p>O Gemini cria o roteiro e a narração. O estúdio busca imagens licenciadas no Wikimedia Commons e, se não encontrar uma adequada para alguma cena, gera uma imagem com Gemini. Imagens geradas por IA são identificadas nos créditos finais. A geração de imagens não está disponível na cota gratuita da API e pode gerar cobrança no Google. O estúdio monta a trilha instrumental, queima as legendas e exporta o vídeo vertical. As interações de geração são temporariamente armazenadas para acompanhar a fila e excluídas quando possível. O arquivo fica neste dispositivo; faça upload para o YouTube manualmente.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
 </body>
 </html>
