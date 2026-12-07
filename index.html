@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111114">
+  <meta name="description" content="Crie roteiros e legendas para YouTube Shorts com Gemini.">
+  <title>Noir Studio — Gemini Shorts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Noir Studio, início"><span class="brand-mark">✳</span><span>noir<span class="brand-light">studio</span></span></a>
+      <div class="workspace-label">ESTÚDIO PESSOAL</div>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <button class="nav-link active" type="button" data-page="studio"><span aria-hidden="true">✦</span> Criar Short</button>
+        <button class="nav-link" type="button" data-page="projects"><span aria-hidden="true">▱</span> Meus projetos <span class="nav-count" id="project-count">0</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="plan-card"><span class="plan-icon">✳</span><strong>Uma ideia vira história.</strong><p>Crie um roteiro, cenas e legendas para seu canal.</p><span class="plan-model">GEMINI 3.8 FLASH</span></div>
+        <div class="sidebar-foot">SEUS PROJETOS FICAM NESTE DISPOSITIVO.</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Workspace</span><span>/</span><strong id="breadcrumb-current">Criar Short</strong></div>
+        <div class="topbar-actions"><span class="save-status">● <span id="save-status">Local</span></span><button class="gemini-connect" id="gemini-connect" type="button"><span class="gemini-dot"></span><span id="gemini-status">Conectar Gemini</span></button><button class="help-button" id="help-button" type="button" aria-label="Ajuda">?</button></div>
+      </header>
+
+      <section class="page-section" id="studio-page">
+        <div class="page-heading">
+          <div class="eyebrow"><span></span> SEU ESTÚDIO DE CRIAÇÃO</div>
+          <h1>Uma boa história<br>merece ser <em>contada.</em></h1>
+          <p>Transforme um tema em roteiro narrado, cenas visuais e legendas para YouTube Shorts.</p>
+        </div>
+
+        <div class="studio-grid">
+          <section class="setup-card" aria-labelledby="setup-title">
+            <div class="card-heading"><span class="step-number">01</span><div><h2 id="setup-title">Configure seu Short</h2><p>Escolha o ponto de partida da sua história.</p></div></div>
+            <form id="video-form">
+              <label for="video-topic">Sobre o que vamos falar?</label>
+              <textarea id="video-topic" name="topic" rows="2" maxlength="180" placeholder="Ex.: O farol abandonado que ainda envia sinais toda noite" required></textarea>
+              <small class="field-hint">O Gemini cria o roteiro e as cenas com base no tema.</small>
+              <div class="output-banner"><div><span>FORMATO</span><strong>YouTube Shorts · 9:16 vertical</strong></div><div><span>RESOLUÇÃO</span><strong>1080 × 1920 · 1080p</strong></div></div>
+              <div class="form-row">
+                <div class="field-group"><label for="video-niche">Nicho</label><select id="video-niche" name="niche">
+                  <option>Mistérios e casos inexplicáveis</option><option>História e civilizações</option><option>Curiosidades e fatos</option><option>Ciência e universo</option><option>Finanças e negócios</option><option>Terror e lendas urbanas</option><option>Personalizado</option>
+                </select></div>
+                <div class="field-group"><label for="video-duration">Duração · mínimo 45s</label><select id="video-duration" name="duration"><option value="45">45 segundos</option><option value="60">60 segundos</option><option value="90">90 segundos</option><option value="120">120 segundos</option></select></div>
+              </div>
+              <div class="field-group"><label for="video-tone">Tom da narração</label><select id="video-tone" name="tone"><option>Enigmático e envolvente</option><option>Documental e informativo</option><option>Dramático e cinematográfico</option><option>Leve e curioso</option></select></div>
+              <div class="form-row">
+                <div class="field-group"><label for="video-voice">Voz pretendida</label><select id="video-voice" name="voice"><option>Feminina · grave e misteriosa</option><option>Masculina · grave e narrativa</option><option>Neutra · clara e documental</option></select></div>
+                <div class="field-group"><label for="video-music">Trilha de fundo</label><select id="video-music" name="music"><option>Suspense ambiente</option><option>Cinematográfica dramática</option><option>Documental discreta</option></select></div>
+              </div>
+              <div class="field-group"><label for="video-style">Estética visual</label><select id="video-style" name="style"><option>Cinema sombrio</option><option>Arquivo documental</option><option>Ilustração noir</option></select></div>
+              <div class="captions-notice"><span>✓</span><div><strong>Legendas em português (BR)</strong><small>SRT com tempos estimados · ajuste à voz final</small></div></div>
+              <div class="form-footer"><span>✦ Gemini 3.8 Flash · cota gratuita</span><button class="generate-button" id="generate-button" type="submit"><span id="generate-label">Gerar com Gemini</span><b>↗</b></button></div>
+            </form>
+          </section>
+
+          <section class="preview-card" aria-label="Roteiro e cenas gerados">
+            <div class="preview-topline"><span><i></i> PAINEL DE CRIAÇÃO</span><span class="preview-tools">NOIR STUDIO</span></div>
+            <div class="preview-empty" id="preview-empty"><div class="empty-art">✳</div><span class="empty-kicker">SEU PRÓXIMO SHORT</span><h2>A próxima história<br>começa com <em>uma ideia.</em></h2><p>Conecte o Gemini e preencha os detalhes para gerar seu roteiro.</p><div class="empty-list"><span>01 · Roteiro narrado</span><span>02 · Cinco cenas e SRT</span></div></div>
+            <div class="preview-result hidden" id="preview-result">
+              <div class="result-header"><div><span class="result-kicker">ROTEIRO GEMINI · REVISE ANTES DE PUBLICAR</span><h2 id="result-title"></h2></div><button class="copy-button" id="copy-script" type="button" aria-label="Copiar roteiro">▢</button></div>
+              <div class="result-meta"><span id="result-niche"></span><span>·</span><strong id="result-duration"></strong><span>·</span><span id="result-scenes"></span></div>
+              <div class="short-specs"><div><span>FORMATO</span><strong>Shorts · 9:16</strong></div><div><span>RESOLUÇÃO</span><strong>1080 × 1920</strong></div><div><span>LEGENDAS</span><strong>PT-BR · SRT</strong></div></div>
+              <div class="audio-specs"><span>VOZ</span><strong id="result-voice"></strong><span>TRILHA</span><strong id="result-music"></strong></div>
+              <div class="script-intro"><span>GANCHO</span><p id="result-hook"></p></div>
+              <div class="scene-list-heading"><span>ROTEIRO E CENAS</span><small id="scene-total"></small></div>
+              <div class="scene-list" id="scene-list"></div>
+              <div class="result-actions"><button class="export-button" id="export-project" type="button">↓ JSON</button><button class="export-button" id="export-srt" type="button">↓ SRT</button><button class="new-project-button" id="new-project" type="button">Novo Short ↗</button></div>
+            </div>
+            <div class="preview-foot"><span>FEITO PARA HISTÓRIAS SEM ROSTO.</span><span>1080P · 9:16</span></div>
+          </section>
+        </div>
+        <div class="bottom-note" id="bottom-note"><span>i</span><p><strong>O Gemini gera roteiro e legendas, não o vídeo final.</strong> Voz, trilha e montagem precisam ser finalizadas em um editor.</p></div>
+      </section>
+
+      <section class="page-section projects-page hidden" id="projects-page">
+        <div class="eyebrow"><span></span> SUA BIBLIOTECA</div><h1>Histórias em <em>construção.</em></h1><p class="projects-intro">Projetos salvos neste navegador.</p>
+        <div class="projects-grid" id="projects-grid"></div><div class="projects-empty hidden" id="projects-empty"><h2>Seus Shorts salvos aparecerão aqui.</h2><button class="generate-button" type="button" data-page="studio">Criar um Short ↗</button></div>
+      </section>
+      <footer class="app-footer"><span>NOIR STUDIO · SUAS IDEIAS, SUAS HISTÓRIAS.</span><span>CHAVE GEMINI NÃO É SALVA NO NAVEGADOR.</span></footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="modal" id="gemini-dialog">
+    <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form>
+    <div class="modal-mark">✦</div><span class="result-kicker">GEMINI 3.8 FLASH · COTA GRATUITA*</span><h2>Conecte o Gemini<br>ao seu estúdio.</h2>
+    <p>Use uma chave própria do Google AI Studio. A chamada de geração vai diretamente do navegador para o Gemini.</p>
+    <form id="gemini-form"><label for="gemini-key">Sua chave da API Gemini</label><div class="key-field"><input id="gemini-key" type="password" autocomplete="off" placeholder="Cole sua chave do Google AI Studio"><button id="toggle-key" type="button">Mostrar</button></div>
+      <small>A chave fica apenas na memória desta página; é apagada ao recarregar ou fechar.</small>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Criar ou copiar uma chave no Google AI Studio ↗</a>
+      <div class="privacy-warning"><strong>Importante:</strong> na cota gratuita, o Google pode usar solicitações e respostas para melhorar os serviços e permitir revisão humana. Não envie conteúdo pessoal, confidencial ou sensível. Use uma chave exclusiva, restrinja-a à Gemini API e confira os limites da sua região.</div>
+      <div class="modal-actions"><button class="disconnect-button hidden" id="disconnect-gemini" type="button">Desconectar</button><button class="dialog-ok" type="submit">Entendi · conectar nesta página</button></div><div class="modal-message" id="gemini-message" role="status"></div>
+    </form>
+  </dialog>
+  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Roteiro com Gemini.<br>Short com você.</h2><p>O Gemini gera roteiro, cinco cenas, prompts visuais e SRT. Não renderiza o vídeo nem cria arquivos de voz ou música. Timestamps de legenda são estimados: ajuste após gravar a narração.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
+</body>
+</html>
