@@ -4,6 +4,7 @@ const MODEL = "gemini-3.8-flash";
 const TTS_MODEL = "gemini-3.8-flash-tts";
 const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const PROJECTS_KEY = "noir-studio-shorts-projects-v1";
+const INTERACTION_POLL_INTERVAL_MS = 5000;
 const RESPONSE_SCHEMA = {
   type: "object",
   properties: {
@@ -43,6 +44,12 @@ function showToast(message) {
   toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+function setGenerationStatus(message, visible = true) {
+  const status = $("generation-status");
+  status.classList.toggle("hidden", !visible);
+  $("generation-status-label").textContent = message;
 }
 
 function updateGeminiStatus() {
@@ -138,9 +145,107 @@ function apiError(response, body) {
   return `Gemini retornou erro (${response.status}).${detail}`;
 }
 
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function getRetryDelay(response, attempt) {
+  const retryAfter = response && response.headers ? response.headers.get("Retry-After") : null;
+  const retrySeconds = Number(retryAfter);
+  if (Number.isFinite(retrySeconds) && retrySeconds > 0) return Math.min(retrySeconds * 1000, 30000);
+  if (retryAfter) {
+    const retryDate = Date.parse(retryAfter);
+    if (Number.isFinite(retryDate)) return Math.max(1000, Math.min(retryDate - Date.now(), 30000));
+  }
+  return Math.min(2000 * (2 ** Math.min(attempt, 4)), 30000);
+}
+
+function retryableStatus(status) {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+async function parseGeminiResponse(response, invalidMessage) {
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new Error(invalidMessage);
+  }
+}
+
+function interactionError(interaction) {
+  const details = Array.isArray(interaction.errors)
+    ? interaction.errors.map((error) => error && (error.message || error.code)).filter(Boolean).join(" ")
+    : "";
+  if (/RESOURCE_EXHAUSTED|rate_limit|quota|too_many_requests/i.test(details)) {
+    return `O Gemini encerrou a solicitação por limite de uso. Confira sua cota e tente novamente.${details ? ` ${details}` : ""}`;
+  }
+  return `O Gemini encerrou a solicitação com status "${interaction.status}".${details ? ` ${details}` : ""}`;
+}
+
+async function deleteInteraction(interactionId) {
+  const response = await fetch(`${API_URL}/${encodeURIComponent(interactionId)}`, {
+    method: "DELETE",
+    headers: { "x-goog-api-key": apiKey }
+  });
+  if (!response.ok) throw new Error(apiError(response, null));
+}
+
+async function waitForInteraction(interaction, onStatus) {
+  if (!interaction || typeof interaction.id !== "string" || !interaction.id) {
+    throw new Error("O Gemini não retornou o identificador da solicitação em fila.");
+  }
+  let current = interaction;
+  let attempt = 0;
+  const startedAt = Date.now();
+  while (current.status === "in_progress") {
+    const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+    onStatus(`Gemini está processando o roteiro há ${elapsedSeconds}s. Aguardando na fila...`);
+    await wait(INTERACTION_POLL_INTERVAL_MS);
+    let response;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      response = await fetch(`${API_URL}/${encodeURIComponent(current.id)}`, {
+        method: "GET",
+        headers: { "x-goog-api-key": apiKey },
+        signal: controller.signal
+      });
+    } catch (error) {
+      attempt += 1;
+      const delay = Math.min(2000 * (2 ** Math.min(attempt, 4)), 30000);
+      onStatus(`Conexão com a fila do Gemini interrompida. Tentando novamente em ${Math.ceil(delay / 1000)}s...`);
+      await wait(delay);
+      continue;
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403 || response.status === 404) {
+        throw new Error(apiError(response, null));
+      }
+      if (!retryableStatus(response.status)) throw new Error(apiError(response, null));
+      attempt += 1;
+      const delay = getRetryDelay(response, attempt);
+      onStatus(`Gemini continua na fila. Nova verificação em ${Math.ceil(delay / 1000)}s...`);
+      await wait(delay);
+      continue;
+    }
+
+    current = await parseGeminiResponse(response, "O Gemini retornou um estado de processamento inválido.");
+    if (!current || typeof current.status !== "string") {
+      throw new Error("O Gemini retornou um estado de processamento inválido.");
+    }
+    attempt = 0;
+  }
+
+  if (current.status !== "completed") throw new Error(interactionError(current));
+  return current;
+}
+
 async function generateWithGemini(settings) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90000);
+  const timeout = setTimeout(() => controller.abort(), 30000);
   let response;
   try {
     response = await fetch(API_URL, {
@@ -150,24 +255,24 @@ async function generateWithGemini(settings) {
         model: MODEL,
         input: buildPrompt(settings),
         response_format: { type: "text", mime_type: "application/json", schema: RESPONSE_SCHEMA },
-        store: false
+        background: true,
+        store: true
       }),
       signal: controller.signal
     });
   } catch (error) {
     clearTimeout(timeout);
-    if (error.name === "AbortError") throw new Error("A solicitação expirou. Tente novamente.");
-    throw new Error("Não foi possível conectar ao Gemini. Confira a internet e tente novamente.");
+    if (error.name === "AbortError") throw new Error("A solicitação expirou antes de entrar na fila. Tente novamente.");
+    throw new Error("Não foi possível confirmar a solicitação ao Gemini. Verifique a conexão antes de tentar novamente.");
   }
   clearTimeout(timeout);
-  let data;
-  try {
-    data = await response.json();
-  } catch (error) {
-    throw new Error("O Gemini retornou uma resposta inválida.");
-  }
-  if (!response.ok) throw new Error(apiError(response, data));
-  const output = extractGeminiText(data);
+  const created = await parseGeminiResponse(response, "O Gemini retornou uma resposta inválida.");
+  if (!response.ok) throw new Error(apiError(response, created));
+  const interaction = created.status === "in_progress"
+    ? await waitForInteraction(created, (message) => setGenerationStatus(message))
+    : created;
+  if (interaction.status !== "completed") throw new Error(interactionError(interaction));
+  const output = extractGeminiText(interaction);
   let result;
   try {
     result = JSON.parse(output);
@@ -183,6 +288,12 @@ async function generateWithGemini(settings) {
     scene && ["title", "narration", "visual"].every((field) => typeof scene[field] === "string" && scene[field].trim())
   )) {
     throw new Error("O Gemini retornou cenas incompletas.");
+  }
+  try {
+    await deleteInteraction(interaction.id);
+  } catch (error) {
+    console.error("O roteiro foi gerado, mas não foi possível excluir a interação temporária do Gemini.", error);
+    showToast("O roteiro foi gerado, mas a interação temporária permaneceu salva no Gemini.");
   }
   return result;
 }
@@ -435,9 +546,11 @@ $("video-form").addEventListener("submit", async (event) => {
   };
   const button = $("generate-button");
   button.disabled = true;
-  $("generate-label").textContent = "Criando vídeo...";
+  $("generate-label").textContent = "Aguardando Gemini...";
+  setGenerationStatus("Enviando solicitação ao Gemini...", true);
   try {
     const generated = await generateWithGemini(settings);
+    setGenerationStatus("Roteiro recebido. Preparando o vídeo...", true);
     const project = createProject(settings, generated);
     projects = loadProjects().filter((saved) => saved.topic.toLocaleLowerCase("pt-BR") !== project.topic.toLocaleLowerCase("pt-BR"));
     projects.unshift(project);
@@ -448,6 +561,7 @@ $("video-form").addEventListener("submit", async (event) => {
     await renderProjectVideo(project);
   } catch (error) {
     console.error("Falha na geração Gemini:", error.message);
+    setGenerationStatus(`Geração interrompida: ${error.message}`);
     showToast(error.message || "Não foi possível gerar o roteiro.");
   } finally {
     button.disabled = false;
@@ -592,6 +706,7 @@ async function renderProjectVideo(project) {
   $("render-video").disabled = true;
   $("render-video").textContent = "Preparando vídeo...";
   try {
+    setGenerationStatus("Roteiro pronto. Gerando narração e montando o vídeo...", false);
     showVideoProgress("Gerando narração em português com Gemini...", 5);
     const narrationAudio = await generateNarration(project);
     showVideoProgress("Compondo cenas, legendas e trilha original...", 15);
@@ -605,9 +720,11 @@ async function renderProjectVideo(project) {
     updateSavedProject(project);
     showProject(project);
     showVideoProgress(`Vídeo pronto · ${rendered.durationSeconds}s`, 100);
+    setGenerationStatus("", false);
     showToast(`Vídeo ${rendered.extension.toUpperCase()} pronto para baixar e postar.`);
   } catch (error) {
     console.error("Falha ao renderizar o vídeo:", error);
+    setGenerationStatus(`Vídeo não concluído: ${error.message}`);
     showVideoProgress(`Não foi possível concluir o vídeo: ${error.message}`, 0);
     showToast(error.message || "Não foi possível gerar o vídeo.");
   } finally {
@@ -622,6 +739,7 @@ $("render-video").addEventListener("click", () => {
 $("new-project").addEventListener("click", () => {
   clearVideoPreview();
   $("video-build-status").classList.add("hidden");
+  setGenerationStatus("", false);
   $("video-form").reset();
   currentProject = null;
   $("preview-result").classList.add("hidden");

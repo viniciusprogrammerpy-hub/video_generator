@@ -63,6 +63,7 @@
               <div class="field-group"><label for="video-style">Estética visual</label><select id="video-style" name="style"><option>Cinema sombrio</option><option>Arquivo documental</option><option>Ilustração noir</option></select></div>
               <div class="captions-notice"><span>✓</span><div><strong>Legendas em português (BR)</strong><small>Queimadas no vídeo + arquivo SRT</small></div></div>
               <div class="form-footer"><span>✦ Gemini · cota gratuita*</span><button class="generate-button" id="generate-button" type="submit"><span id="generate-label">Gerar vídeo final</span><b>↗</b></button></div>
+              <div class="generation-status hidden" id="generation-status" role="status" aria-live="polite"><span id="generation-status-label"></span><progress></progress></div>
             </form>
           </section>
 
@@ -103,10 +104,10 @@
     <form id="gemini-form"><label for="gemini-key">Sua chave da API Gemini</label><div class="key-field"><input id="gemini-key" type="password" autocomplete="off" placeholder="Cole sua chave do Google AI Studio"><button id="toggle-key" type="button">Mostrar</button></div>
       <small>A chave fica apenas na memória desta página; é apagada ao recarregar ou fechar.</small>
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Criar ou copiar uma chave no Google AI Studio ↗</a>
-      <div class="privacy-warning"><strong>Importante:</strong> na cota gratuita, o Google pode usar solicitações e respostas para melhorar os serviços e permitir revisão humana. Não envie conteúdo pessoal, confidencial ou sensível. Use uma chave exclusiva, restrinja-a à Gemini API e confira os limites da sua região.</div>
+      <div class="privacy-warning"><strong>Importante:</strong> para acompanhar a fila do Gemini, o roteiro é temporariamente armazenado no serviço (até 1 dia no nível gratuito) e a aplicação solicita sua exclusão após recebê-lo. Na cota gratuita, o Google pode usar solicitações e respostas para melhorar os serviços e permitir revisão humana. Não envie conteúdo pessoal, confidencial ou sensível. Use uma chave exclusiva, restrinja-a à Gemini API e confira os limites da sua região.</div>
       <div class="modal-actions"><button class="disconnect-button hidden" id="disconnect-gemini" type="button">Desconectar</button><button class="dialog-ok" type="submit">Entendi · conectar nesta página</button></div><div class="modal-message" id="gemini-message" role="status"></div>
     </form>
   </dialog>
-  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Vídeo completo,<br>pronto para exportar.</h2><p>O Gemini cria o roteiro e a narração. O estúdio anima cenas gráficas, compõe uma trilha instrumental original, queima as legendas e exporta um vídeo vertical. As imagens são motion graphics locais, não filmagens realistas. O arquivo fica neste dispositivo; faça upload para o YouTube manualmente. Cotas gratuitas e formatos de gravação dependem da conta e do navegador.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
+  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Vídeo completo,<br>pronto para exportar.</h2><p>O Gemini cria o roteiro e a narração. O estúdio anima cenas gráficas, compõe uma trilha instrumental original, queima as legendas e exporta um vídeo vertical. As imagens são motion graphics locais, não filmagens realistas. O roteiro é enviado como interação temporária armazenada para acompanhar o processamento do Gemini; a aplicação solicita a exclusão após receber o resultado. O arquivo fica neste dispositivo; faça upload para o YouTube manualmente.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
 </body>
 </html>
