@@ -1,6 +1,7 @@
 "use strict";
 
 const MODEL = "gemini-3.8-flash";
+const TTS_MODEL = "gemini-3.8-flash-tts";
 const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const PROJECTS_KEY = "noir-studio-shorts-projects-v1";
 const RESPONSE_SCHEMA = {
@@ -31,6 +32,8 @@ const VISUAL_STYLES = {
 const $ = (id) => document.getElementById(id);
 let apiKey = "";
 let currentProject = null;
+let currentVideoUrl = "";
+let currentVideoProjectId = "";
 let projects = [];
 let toastTimer;
 
@@ -73,6 +76,12 @@ $("gemini-form").addEventListener("submit", (event) => {
   if (!key && !apiKey) {
     $("gemini-message").textContent = "Cole sua chave do Google AI Studio para continuar.";
     $("gemini-key").focus();
+    return;
+  }
+  try {
+    ShortVideoRenderer.recorderFormat();
+  } catch (error) {
+    showToast(error.message);
     return;
   }
   if (key) apiKey = key;
@@ -122,9 +131,9 @@ function apiError(response, body) {
     return "A chave Gemini foi recusada. Confira a chave e as restrições da API.";
   }
   if (response.status === 429) {
-    return "A cota gratuita ou o limite de solicitações do Gemini foi atingido. Confira a cota da sua conta.";
+    return "A cota gratuita ou o limite do Gemini foi atingido. Confira os limites da sua conta e tente novamente.";
   }
-  if (response.status === 404) return "Gemini 3.8 Flash não está disponível para esta chave ou região.";
+  if (response.status === 404) return "Um dos modelos Gemini necessários não está disponível para esta chave ou região.";
   const detail = body && body.error && typeof body.error.message === "string" ? ` ${body.error.message}` : "";
   return `Gemini retornou erro (${response.status}).${detail}`;
 }
@@ -250,10 +259,18 @@ function createProject(settings, generated) {
     style: settings.style,
     hook: generated.hook.trim(),
     scenes,
-    captions: { enabled: true, language: "pt-BR", format: "SRT", burnedIn: true, timing: "estimated-by-word-count" },
+    narrationSegments: [
+      { kind: "hook", title: "O gancho", text: generated.hook.trim(), visual: scenes[0].visual },
+      ...scenes.map((scene) => ({
+        kind: "scene",
+        title: scene.title,
+        text: scene.narration,
+        visual: scene.visual
+      }))
+    ],
+    captions: { enabled: true, language: "pt-BR", format: "SRT", burnedIn: true, timing: "estimated-from-audio", srt: "" },
     createdAt: new Date().toISOString()
   };
-  project.captions.srt = buildSRT(scenes, project.durationSeconds);
   return project;
 }
 
@@ -282,6 +299,7 @@ function saveProjects() {
 }
 
 function showProject(project) {
+  if (currentVideoProjectId !== project.id && currentVideoUrl) clearVideoPreview();
   currentProject = project;
   $("result-title").textContent = project.title;
   $("result-niche").textContent = project.niche;
@@ -318,6 +336,21 @@ function showProject(project) {
   $("preview-empty").classList.add("hidden");
   $("preview-result").classList.remove("hidden");
   $("bottom-note").classList.add("hidden");
+  $("render-video").classList.toggle("hidden", Boolean(currentVideoUrl) && currentVideoProjectId === project.id);
+  $("export-video").classList.toggle("hidden", !currentVideoUrl || currentVideoProjectId !== project.id);
+  $("export-srt").classList.toggle("hidden", !project.captions.srt);
+  $("video-preview-wrap").classList.toggle("hidden", !currentVideoUrl || currentVideoProjectId !== project.id);
+  if (currentVideoUrl && currentVideoProjectId === project.id) {
+    $("video-preview").src = currentVideoUrl;
+    $("export-video").href = currentVideoUrl;
+    $("export-video").download = safeFilename(project.title, project.video.extension);
+    $("video-format-label").textContent = `${project.video.width} × ${project.video.height} · ${project.video.durationSeconds}s · ${project.video.extension.toUpperCase()}`;
+  } else {
+    $("video-build-label").textContent = project.video
+      ? "Vídeo salvo neste projeto. Gere novamente para baixar outra cópia."
+      : "O roteiro está salvo. Gere o vídeo para finalizar e baixar.";
+    $("video-progress").value = 0;
+  }
 }
 
 function renderProjects() {
@@ -402,7 +435,7 @@ $("video-form").addEventListener("submit", async (event) => {
   };
   const button = $("generate-button");
   button.disabled = true;
-  $("generate-label").textContent = "Gerando…";
+  $("generate-label").textContent = "Criando vídeo...";
   try {
     const generated = await generateWithGemini(settings);
     const project = createProject(settings, generated);
@@ -412,13 +445,13 @@ $("video-form").addEventListener("submit", async (event) => {
     saveProjects();
     $("project-count").textContent = String(projects.length);
     showProject(project);
-    showToast("Roteiro gerado pelo Gemini. Revise antes de publicar.");
+    await renderProjectVideo(project);
   } catch (error) {
     console.error("Falha na geração Gemini:", error.message);
     showToast(error.message || "Não foi possível gerar o roteiro.");
   } finally {
     button.disabled = false;
-    $("generate-label").textContent = "Gerar com Gemini";
+    $("generate-label").textContent = "Gerar vídeo final";
   }
 });
 
@@ -447,7 +480,7 @@ function downloadFile(filename, content, type) {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 function safeFilename(title, extension) {
@@ -468,7 +501,127 @@ $("export-srt").addEventListener("click", () => {
   downloadFile(safeFilename(currentProject.title, "srt"), currentProject.captions.srt, "text/plain;charset=utf-8");
   showToast("Legendas exportadas em SRT.");
 });
+
+function updateSavedProject(project) {
+  projects = loadProjects();
+  const index = projects.findIndex((saved) => saved.id === project.id);
+  if (index >= 0) projects[index] = project;
+  else projects.unshift(project);
+  projects = projects.slice(0, 40);
+  saveProjects();
+}
+
+function showVideoProgress(label, percent) {
+  $("video-build-status").classList.remove("hidden");
+  $("video-build-label").textContent = label;
+  $("video-progress").value = Math.max(0, Math.min(100, percent));
+}
+
+function clearVideoPreview() {
+  $("video-preview").pause();
+  $("video-preview").removeAttribute("src");
+  $("video-preview").load();
+  if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+  currentVideoUrl = "";
+  currentVideoProjectId = "";
+}
+
+function extractGeminiAudio(data) {
+  if (data.output_audio && typeof data.output_audio.data === "string") return data.output_audio.data;
+  if (!Array.isArray(data.steps)) return "";
+  const audioParts = data.steps
+    .filter((step) => step && step.type === "model_output" && Array.isArray(step.content))
+    .flatMap((step) => step.content)
+    .filter((part) => part && part.type === "audio" && typeof part.data === "string");
+  return audioParts.length ? audioParts[audioParts.length - 1].data : "";
+}
+
+async function generateNarration(project) {
+  const voice = project.voice.startsWith("Masculina") ? "Charon"
+    : project.voice.startsWith("Neutra") ? "Zephyr" : "Kore";
+  const style = `${project.tone}; português brasileiro natural, articulação clara, ritmo envolvente e pausas naturais.`;
+  const transcript = project.narrationSegments.map((segment) => segment.text).join("\n\n");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
+  let response;
+  try {
+    response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        model: TTS_MODEL,
+        input: [{
+          type: "user_input",
+          content: [{
+            type: "text",
+            text: transcript,
+            annotations: [{ type: "speech_metadata", style }]
+          }]
+        }],
+        response_format: { type: "audio" },
+        generation_config: { speech_config: [{ voice }] },
+        store: false
+      }),
+      signal: controller.signal
+    });
+  } catch (error) {
+    clearTimeout(timeout);
+    if (error.name === "AbortError") throw new Error("A geração da narração expirou. Tente novamente.");
+    throw new Error("Não foi possível conectar ao Gemini para gerar a narração.");
+  }
+  clearTimeout(timeout);
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error("O Gemini retornou uma resposta de áudio inválida.");
+  }
+  if (!response.ok) throw new Error(apiError(response, data));
+  const audio = extractGeminiAudio(data);
+  if (!audio) throw new Error("O Gemini não retornou o áudio da narração.");
+  return audio;
+}
+
+async function renderProjectVideo(project) {
+  if (!apiKey) {
+    openGeminiDialog();
+    $("gemini-message").textContent = "Conecte uma chave Gemini para gerar a narração.";
+    return;
+  }
+  if ($("render-video").disabled) return;
+  $("render-video").disabled = true;
+  $("render-video").textContent = "Preparando vídeo...";
+  try {
+    showVideoProgress("Gerando narração em português com Gemini...", 5);
+    const narrationAudio = await generateNarration(project);
+    showVideoProgress("Compondo cenas, legendas e trilha original...", 15);
+    const rendered = await ShortVideoRenderer.render(project, narrationAudio, (progress) => {
+      const percent = 15 + Math.floor(progress.percent * 0.84);
+      showVideoProgress(`Renderizando vídeo · ${Math.floor(progress.elapsed)} de ${Math.ceil(progress.duration)}s`, percent);
+    });
+    clearVideoPreview();
+    currentVideoUrl = URL.createObjectURL(rendered.blob);
+    currentVideoProjectId = project.id;
+    updateSavedProject(project);
+    showProject(project);
+    showVideoProgress(`Vídeo pronto · ${rendered.durationSeconds}s`, 100);
+    showToast(`Vídeo ${rendered.extension.toUpperCase()} pronto para baixar e postar.`);
+  } catch (error) {
+    console.error("Falha ao renderizar o vídeo:", error);
+    showVideoProgress(`Não foi possível concluir o vídeo: ${error.message}`, 0);
+    showToast(error.message || "Não foi possível gerar o vídeo.");
+  } finally {
+    $("render-video").disabled = false;
+    $("render-video").textContent = "Gerar vídeo completo";
+  }
+}
+
+$("render-video").addEventListener("click", () => {
+  if (currentProject) renderProjectVideo(currentProject);
+});
 $("new-project").addEventListener("click", () => {
+  clearVideoPreview();
+  $("video-build-status").classList.add("hidden");
   $("video-form").reset();
   currentProject = null;
   $("preview-result").classList.add("hidden");
