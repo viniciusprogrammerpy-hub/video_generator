@@ -191,8 +191,567 @@
     context.fillRect(761, 610, 28, 33);
   }
 
+  function normalizeVisual(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  }
+
+  function classifySceneVisual(segment, project) {
+    const sceneText = segment.visualText || normalizeVisual(`${segment.title} ${segment.visual} ${segment.text}`);
+    const topic = normalizeVisual(project.topic);
+    const rules = [
+      ["lighthouse", /\bfarol|lighthouse\b/],
+      ["volcano", /\bvolcao|vulcan|lava|erupcao/],
+      ["ship", /\bnavio|naufragio|barco|embarcacao|submarino|pirata\b/],
+      ["animal", /\b(?:animal|lobo|aguia|coruja|cobra|serpente|baleia|tubarao|golfinho|peixe|dinossauro|cavalo|gato|cao|ave|passaro|inseto)\b/],
+      ["pyramid", /\bpiramide|farao|esfinge|egito\b/],
+      ["finance", /\bfinancas?|dinheiro|economia|bolsa de valores|acoes|investimento|moeda|banco|lucro|mercado financeiro\b/],
+      ["laboratory", /\blaboratorio|microscopio|experimento|cientista|atomos?|moleculas?|dna|celulas?|quimica\b/],
+      ["technology", /\btecnologia|computador|robot|inteligencia artificial|circuito|internet|digital|celular|programacao\b/],
+      ["books", /\blivro|biblioteca|manuscrito|pergaminho|documento|arquivo|carta antiga\b/],
+      ["castle", /\bcastelo|medieval|cavaleiro|fortaleza|reino\b/],
+      ["horror", /\bterror|horror|fantasma|assombracao|assombrado|mal assombrado|bruxa|vampiro|zumbi|demonio|monstro\b/],
+      ["mystery", /\bmisterio|enigma|segredo|investigacao|detetive|crime|desaparecimento|evidencia|pista\b/],
+      ["city", /\bcidade|predio|edificio|rua|urban|metropole|arranha-ceu|centro urbano\b/],
+      ["history", /\bcivilizacao|imperio|guerra|batalha|arqueolog|ruinas|templo|antiguidade|mumia\b/],
+      ["space", /\blua|estrela|universo|planeta|espaco|galaxia|cosmos|astronauta|marte\b/],
+      ["mountain", /\bmontanha|montes|serra|pico\b/],
+      ["forest", /\bfloresta|mata|arvores?|selva|bosque|amazon/],
+      ["desert", /\bdeserto|dunas?|sahara|saara|oasis\b/],
+      ["water", /\bmar|oceano|praia|agua|ondas?|tsunami|geleira|iceberg\b/]
+    ];
+    const matches = (pattern, text) => pattern.test(text);
+    return rules.find(([, pattern]) => matches(pattern, sceneText))?.[0]
+      || rules.find(([, pattern]) => matches(pattern, topic))?.[0]
+      || "story";
+  }
+
+  function drawMountains(context, time, accent) {
+    const sun = context.createRadialGradient(530, 670, 20, 530, 670, 350);
+    sun.addColorStop(0, `${accent}77`);
+    sun.addColorStop(1, `${accent}00`);
+    context.fillStyle = sun;
+    context.fillRect(0, 330, WIDTH, 750);
+    context.fillStyle = "#191922";
+    context.beginPath();
+    context.moveTo(0, 1100);
+    context.lineTo(140, 740);
+    context.lineTo(310, 910);
+    context.lineTo(485, 560);
+    context.lineTo(680, 920);
+    context.lineTo(865, 685);
+    context.lineTo(1080, 1010);
+    context.lineTo(1080, 1350);
+    context.lineTo(0, 1350);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#0e1114";
+    context.beginPath();
+    context.moveTo(0, 1230);
+    context.lineTo(280, 900 + Math.sin(time * 0.2) * 9);
+    context.lineTo(475, 1130);
+    context.lineTo(735, 820);
+    context.lineTo(1080, 1170);
+    context.lineTo(1080, 1450);
+    context.lineTo(0, 1450);
+    context.closePath();
+    context.fill();
+    context.fillStyle = `${accent}88`;
+    context.beginPath();
+    context.moveTo(485, 560);
+    context.lineTo(425, 680);
+    context.lineTo(490, 655);
+    context.lineTo(535, 720);
+    context.lineTo(570, 700);
+    context.closePath();
+    context.fill();
+  }
+
+  function drawPyramids(context, time, accent) {
+    context.fillStyle = "#272015";
+    context.beginPath();
+    context.moveTo(80, 1160);
+    context.lineTo(410, 635);
+    context.lineTo(730, 1160);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#39301b";
+    context.beginPath();
+    context.moveTo(410, 635);
+    context.lineTo(730, 1160);
+    context.lineTo(390, 1085);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#211b16";
+    context.beginPath();
+    context.moveTo(530, 1190);
+    context.lineTo(815, 760);
+    context.lineTo(1080, 1190);
+    context.closePath();
+    context.fill();
+    const sun = context.createRadialGradient(825, 525, 4, 825, 525, 150 + Math.sin(time) * 8);
+    sun.addColorStop(0, accent);
+    sun.addColorStop(1, `${accent}00`);
+    context.fillStyle = sun;
+    context.fillRect(600, 300, 450, 450);
+  }
+
+  function drawDesert(context, time, accent) {
+    const sun = context.createRadialGradient(790, 610, 30, 790, 610, 300);
+    sun.addColorStop(0, `${accent}88`);
+    sun.addColorStop(1, `${accent}00`);
+    context.fillStyle = sun;
+    context.fillRect(450, 270, 630, 640);
+    context.fillStyle = "#252019";
+    context.beginPath();
+    context.moveTo(0, 980);
+    context.quadraticCurveTo(300, 770, 620, 960);
+    context.quadraticCurveTo(860, 1100, 1080, 865);
+    context.lineTo(1080, 1400);
+    context.lineTo(0, 1400);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#151513";
+    context.beginPath();
+    context.moveTo(0, 1150);
+    context.quadraticCurveTo(370, 920, 680, 1120);
+    context.quadraticCurveTo(860, 1240, 1080, 1040);
+    context.lineTo(1080, 1450);
+    context.lineTo(0, 1450);
+    context.closePath();
+    context.fill();
+    for (let index = 0; index < 14; index += 1) {
+      const x = (index * 173 + time * 12) % WIDTH;
+      const y = 520 + (index * 97 % 530);
+      context.globalAlpha = 0.1 + (index % 3) * 0.05;
+      context.fillStyle = accent;
+      context.fillRect(x, y, 35 + index % 4 * 13, 2);
+    }
+    context.globalAlpha = 1;
+  }
+
+  function drawLaboratory(context, time, accent) {
+    context.strokeStyle = `${accent}77`;
+    context.lineWidth = 6;
+    context.beginPath();
+    context.moveTo(190, 900);
+    context.lineTo(350, 710);
+    context.lineTo(530, 855);
+    context.lineTo(725, 615);
+    context.lineTo(905, 820);
+    context.stroke();
+    for (let index = 0; index < 5; index += 1) {
+      const x = 190 + index * 190;
+      const y = 880 - (index % 2) * 110 + Math.sin(time * 0.35 + index) * 10;
+      context.beginPath();
+      context.arc(x, y, 13 + index % 3 * 5, 0, Math.PI * 2);
+      context.fillStyle = index % 2 ? accent : "#e5d9bb";
+      context.fill();
+    }
+    context.fillStyle = "#111319";
+    context.fillRect(125, 1110, 830, 28);
+    for (let index = 0; index < 4; index += 1) {
+      const x = 215 + index * 195;
+      context.strokeStyle = "#b9d8d044";
+      context.lineWidth = 9;
+      context.beginPath();
+      context.moveTo(x, 790);
+      context.lineTo(x, 1015);
+      context.quadraticCurveTo(x, 1070, x + 36, 1070);
+      context.quadraticCurveTo(x + 72, 1070, x + 72, 1015);
+      context.lineTo(x + 72, 790);
+      context.stroke();
+      context.fillStyle = `${accent}77`;
+      context.fillRect(x + 7, 930 + Math.sin(time + index) * 12, 58, 112);
+    }
+  }
+
+  function drawFinance(context, time, accent) {
+    context.strokeStyle = `${accent}33`;
+    context.lineWidth = 2;
+    for (let index = 0; index < 6; index += 1) {
+      const y = 610 + index * 100;
+      context.beginPath();
+      context.moveTo(105, y);
+      context.lineTo(975, y);
+      context.stroke();
+    }
+    const values = [220, 330, 275, 495, 435, 650, 540, 770];
+    values.forEach((value, index) => {
+      const x = 135 + index * 116;
+      const barHeight = value * (0.96 + Math.sin(time * 0.45 + index) * 0.04);
+      context.fillStyle = index === values.length - 1 ? `${accent}cc` : `${accent}44`;
+      roundedRect(context, x, 1110 - barHeight, 61, barHeight, 10);
+      context.fill();
+    });
+    context.strokeStyle = "#efe8d488";
+    context.lineWidth = 12;
+    context.beginPath();
+    context.moveTo(148, 815);
+    context.lineTo(360, 750);
+    context.lineTo(470, 815);
+    context.lineTo(670, 654);
+    context.lineTo(797, 700);
+    context.lineTo(934, 530);
+    context.stroke();
+  }
+
+  function drawTechnology(context, time, accent) {
+    context.strokeStyle = `${accent}88`;
+    context.lineWidth = 5;
+    for (let index = 0; index < 9; index += 1) {
+      const y = 480 + index * 85;
+      const direction = index % 2 ? 1 : -1;
+      context.beginPath();
+      context.moveTo(direction > 0 ? 0 : WIDTH, y);
+      context.lineTo(170 + index * 24, y);
+      context.lineTo(285 + index * 18, y + direction * 82);
+      context.lineTo(direction > 0 ? WIDTH : 0, y + direction * 82);
+      context.stroke();
+      context.beginPath();
+      context.arc(170 + index * 24, y, 7, 0, Math.PI * 2);
+      context.fillStyle = accent;
+      context.fill();
+    }
+    const pulse = 0.55 + Math.sin(time * 2) * 0.16;
+    context.globalAlpha = pulse;
+    context.strokeStyle = accent;
+    context.lineWidth = 7;
+    roundedRect(context, 325, 605, 430, 420, 45);
+    context.stroke();
+    context.fillStyle = `${accent}22`;
+    roundedRect(context, 325, 605, 430, 420, 45);
+    context.fill();
+    context.globalAlpha = 1;
+    context.fillStyle = "#f3f0f3";
+    context.font = "700 74px 'Space Grotesk', sans-serif";
+    context.textAlign = "center";
+    context.fillText("AI", 540, 855);
+    context.textAlign = "left";
+  }
+
+  function drawBooks(context, time, accent) {
+    context.fillStyle = "#111015";
+    context.fillRect(90, 1120, 900, 26);
+    for (let index = 0; index < 9; index += 1) {
+      const width = 64 + (index * 23 % 31);
+      const height = 300 + (index * 79 % 170);
+      const x = 130 + index * 92;
+      context.fillStyle = index % 2 ? "#201a1b" : "#28221a";
+      roundedRect(context, x, 1110 - height, width, height, 7);
+      context.fill();
+      context.fillStyle = `${accent}${index % 3 === 0 ? "99" : "55"}`;
+      context.fillRect(x + 7, 1110 - height + 12, 4, height - 24);
+      context.fillStyle = "#d8d0b766";
+      context.fillRect(x + 18, 1110 - height + 50, width - 28, 3);
+    }
+    const glow = context.createRadialGradient(550, 900, 10, 550, 900, 420);
+    glow.addColorStop(0, `${accent}33`);
+    glow.addColorStop(1, `${accent}00`);
+    context.fillStyle = glow;
+    context.fillRect(130, 570, 840, 620);
+  }
+
+  function drawCastle(context, time, accent) {
+    context.fillStyle = "#15151d";
+    context.fillRect(205, 810, 670, 310);
+    context.fillRect(260, 600, 110, 510);
+    context.fillRect(710, 560, 110, 550);
+    context.beginPath();
+    context.moveTo(240, 600);
+    context.lineTo(315, 480 + Math.sin(time) * 6);
+    context.lineTo(390, 600);
+    context.moveTo(685, 560);
+    context.lineTo(765, 430 + Math.sin(time + 1) * 6);
+    context.lineTo(840, 560);
+    context.fill();
+    context.fillStyle = `${accent}99`;
+    context.beginPath();
+    context.moveTo(765, 440);
+    context.lineTo(905, 500);
+    context.lineTo(765, 548);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#08090d";
+    roundedRect(context, 465, 825, 150, 285, 70);
+    context.fill();
+  }
+
+  function drawRuins(context, time, accent) {
+    context.fillStyle = "#17161a";
+    context.fillRect(150, 780, 780, 52);
+    for (let index = 0; index < 6; index += 1) {
+      const x = 200 + index * 138;
+      const top = 630 + (index % 3) * 36;
+      context.fillRect(x, top, 54, 405);
+      context.beginPath();
+      context.ellipse(x + 27, top, 32, 18, 0, Math.PI, Math.PI * 2);
+      context.fill();
+    }
+    context.fillRect(115, 1110, 850, 48);
+    context.fillStyle = `${accent}38`;
+    context.fillRect(150, 742, 780, 3);
+    const light = context.createRadialGradient(540, 640, 15, 540, 640, 430);
+    light.addColorStop(0, `${accent}44`);
+    light.addColorStop(1, `${accent}00`);
+    context.fillStyle = light;
+    context.fillRect(100, 300, 880, 800);
+    context.globalAlpha = 0.18;
+    context.fillStyle = accent;
+    for (let index = 0; index < 22; index += 1) {
+      const x = 130 + (index * 157 % 830);
+      const y = 850 + (index * 91 % 280);
+      context.fillRect(x, y, 25 + index % 4 * 11, 12 + index % 3 * 9);
+    }
+    context.globalAlpha = 1;
+  }
+
+  function drawMystery(context, time, accent) {
+    const glow = context.createRadialGradient(550, 860, 30, 550, 860, 490);
+    glow.addColorStop(0, `${accent}55`);
+    glow.addColorStop(1, `${accent}00`);
+    context.fillStyle = glow;
+    context.fillRect(90, 350, 900, 1030);
+    context.fillStyle = "#0b0c11";
+    roundedRect(context, 330, 465, 420, 710, 12);
+    context.fill();
+    const opening = context.createLinearGradient(375, 700, 700, 700);
+    opening.addColorStop(0, "#020307");
+    opening.addColorStop(0.7, `${accent}66`);
+    opening.addColorStop(1, "#080910");
+    context.fillStyle = opening;
+    context.fillRect(375, 510, 300, 610);
+    context.strokeStyle = "#d9d4df33";
+    context.lineWidth = 9;
+    context.strokeRect(330, 465, 420, 710);
+    context.fillStyle = accent;
+    context.beginPath();
+    context.arc(710, 840 + Math.sin(time) * 4, 12, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = `${accent}99`;
+    context.lineWidth = 8;
+    context.beginPath();
+    context.moveTo(500, 1400);
+    context.lineTo(470, 1345);
+    context.lineTo(530, 1345);
+    context.closePath();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(620, 1530);
+    context.lineTo(590, 1475);
+    context.lineTo(650, 1475);
+    context.closePath();
+    context.stroke();
+  }
+
+  function drawHauntedHouse(context, time, accent) {
+    const moon = context.createRadialGradient(780, 500, 20, 780, 500, 280);
+    moon.addColorStop(0, `${accent}77`);
+    moon.addColorStop(1, `${accent}00`);
+    context.fillStyle = moon;
+    context.fillRect(470, 190, 610, 610);
+    context.fillStyle = "#d8d1cc";
+    context.beginPath();
+    context.arc(795, 465, 92, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#101116";
+    context.beginPath();
+    context.moveTo(120, 1100);
+    context.lineTo(120, 770);
+    context.lineTo(330, 585);
+    context.lineTo(540, 770);
+    context.lineTo(540, 1100);
+    context.lineTo(710, 1100);
+    context.lineTo(710, 700);
+    context.lineTo(860, 520 + Math.sin(time) * 6);
+    context.lineTo(1010, 700);
+    context.lineTo(1010, 1100);
+    context.closePath();
+    context.fill();
+    context.fillStyle = `${accent}bb`;
+    context.fillRect(245, 822, 55, 86);
+    context.fillRect(770, 790, 52, 94);
+    context.fillStyle = "#06070a";
+    context.fillRect(415, 870, 70, 230);
+    context.globalAlpha = 0.28;
+    context.fillStyle = "#d9d4df";
+    for (let index = 0; index < 6; index += 1) {
+      const x = 420 + index * 75 + Math.sin(time * 0.3 + index) * 12;
+      context.beginPath();
+      context.ellipse(x, 530 - index * 18, 35 + index * 7, 45 + index * 9, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
+
+  function drawVolcano(context, time, accent) {
+    context.fillStyle = "#171319";
+    context.beginPath();
+    context.moveTo(90, 1250);
+    context.lineTo(460, 620);
+    context.lineTo(550, 705);
+    context.lineTo(650, 600);
+    context.lineTo(1010, 1250);
+    context.closePath();
+    context.fill();
+    const lava = context.createLinearGradient(0, 610, 0, 1150);
+    lava.addColorStop(0, `${accent}cc`);
+    lava.addColorStop(0.5, "#d46a3288");
+    lava.addColorStop(1, "#d46a3200");
+    context.strokeStyle = lava;
+    context.lineWidth = 25;
+    context.beginPath();
+    context.moveTo(555, 690);
+    context.bezierCurveTo(470, 790, 710, 910, 600, 1030);
+    context.stroke();
+    context.fillStyle = `${accent}88`;
+    context.beginPath();
+    context.ellipse(550, 612, 115, 34, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#ddd5df";
+    for (let index = 0; index < 18; index += 1) {
+      const x = 470 + (index * 67 % 180) + Math.sin(time + index) * 20;
+      const y = 500 - index * 23;
+      context.globalAlpha = 0.34 - index * 0.012;
+      context.beginPath();
+      context.arc(x, y, 18 + index * 2, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
+
+  function drawShip(context, time, accent) {
+    context.fillStyle = `${accent}22`;
+    context.beginPath();
+    context.moveTo(140, 950);
+    context.lineTo(940, 950);
+    context.lineTo(810, 1110);
+    context.lineTo(330, 1110);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#11151a";
+    context.beginPath();
+    context.moveTo(115, 1030);
+    context.lineTo(970, 1030);
+    context.lineTo(835, 1205);
+    context.lineTo(310, 1205);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#191b20";
+    context.fillRect(440, 780, 295, 250);
+    context.fillStyle = `${accent}bb`;
+    context.beginPath();
+    context.moveTo(560, 780);
+    context.lineTo(560 + Math.sin(time * 0.35) * 28, 610);
+    context.lineTo(710, 780);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = `${accent}44`;
+    context.lineWidth = 5;
+    for (let index = 0; index < 5; index += 1) {
+      const y = 1290 + index * 55;
+      context.beginPath();
+      context.moveTo(100, y + Math.sin(time + index) * 12);
+      context.bezierCurveTo(320, y - 25, 690, y + 24, 980, y);
+      context.stroke();
+    }
+  }
+
+  function drawAnimal(context, time, accent, visualText) {
+    if (/\b(baleia|tubarao|golfinho|peixe)\b/.test(visualText)) {
+      context.fillStyle = "#111921";
+      context.beginPath();
+      context.ellipse(530, 900, 290, 130, 0, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(800, 900);
+      context.lineTo(1000, 755 + Math.sin(time) * 8);
+      context.lineTo(960, 920);
+      context.lineTo(1000, 1060 + Math.sin(time) * 8);
+      context.closePath();
+      context.fill();
+      context.beginPath();
+      context.moveTo(500, 1010);
+      context.lineTo(580, 1190);
+      context.lineTo(670, 990);
+      context.closePath();
+      context.fill();
+      context.fillStyle = accent;
+      context.beginPath();
+      context.arc(340, 870, 10, 0, Math.PI * 2);
+      context.fill();
+      return;
+    }
+    if (/\b(aguia|coruja|ave|passaro)\b/.test(visualText)) {
+      context.fillStyle = "#111217";
+      context.beginPath();
+      context.moveTo(540, 860);
+      context.bezierCurveTo(340, 640, 200, 720, 140, 540);
+      context.bezierCurveTo(350, 570, 405, 695, 540, 770);
+      context.bezierCurveTo(675, 695, 730, 570, 940, 540);
+      context.bezierCurveTo(880, 720, 740, 640, 540, 860);
+      context.fill();
+      context.beginPath();
+      context.ellipse(540, 875, 72, 185, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = accent;
+      context.beginPath();
+      context.moveTo(520, 760);
+      context.lineTo(540, 715);
+      context.lineTo(560, 760);
+      context.closePath();
+      context.fill();
+      return;
+    }
+    const x = 540 + Math.sin(time * 0.22) * 24;
+    const y = 890 + Math.sin(time * 0.8) * 7;
+    if (/\b(cobra|serpente|snake)\b/.test(visualText)) {
+      context.strokeStyle = "#171416";
+      context.lineWidth = 86;
+      context.lineCap = "round";
+      context.beginPath();
+      context.moveTo(250, 1110);
+      context.bezierCurveTo(420, 850, 620, 1120, 760, 870);
+      context.bezierCurveTo(845, 740, 670, 690, 590, 790);
+      context.stroke();
+      context.beginPath();
+      context.arc(590, 770, 34, 0, Math.PI * 2);
+      context.fillStyle = accent;
+      context.fill();
+      return;
+    }
+    context.fillStyle = "#111217";
+    context.beginPath();
+    context.ellipse(x, y, 230, 120, 0, 0, Math.PI * 2);
+    context.fill();
+    context.beginPath();
+    context.ellipse(x + 150, y - 90, 105, 145, -0.3, 0, Math.PI * 2);
+    context.fill();
+    context.beginPath();
+    context.moveTo(x + 85, y - 190);
+    context.lineTo(x + 160, y - 310);
+    context.lineTo(x + 210, y - 170);
+    context.closePath();
+    context.moveTo(x + 205, y - 175);
+    context.lineTo(x + 278, y - 285);
+    context.lineTo(x + 292, y - 137);
+    context.closePath();
+    context.fill();
+    context.fillStyle = accent;
+    context.beginPath();
+    context.arc(x + 185, y - 106, 11, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#101116";
+    context.lineWidth = 34;
+    context.beginPath();
+    context.moveTo(x - 160, y + 35);
+    context.lineTo(x - 174, y + 180);
+    context.moveTo(x + 20, y + 60);
+    context.lineTo(x + 20, y + 187);
+    context.stroke();
+  }
+
   function drawVisual(context, segment, project, time, accent, palette) {
-    const description = `${segment.visual} ${project.topic}`.toLocaleLowerCase("pt-BR");
+    const sceneType = segment.visualType || classifySceneVisual(segment, project);
     const glow = context.createRadialGradient(550 + Math.sin(time * 0.16) * 100, 670, 20, 550, 720, 1050);
     glow.addColorStop(0, palette[1]);
     glow.addColorStop(1, palette[0]);
@@ -201,10 +760,24 @@
 
     context.save();
     context.translate(Math.sin(time * 0.12) * 12, Math.cos(time * 0.1) * 10);
-    if (/farol|lighthouse/.test(description)) drawLighthouse(context, time, accent);
-    else if (/floresta|mata|árvore|selva/.test(description)) drawTrees(context, time, accent);
-    else if (/cidade|prédio|edifício|rua|urban/.test(description)) drawCity(context, time);
-    else if (/mar|oceano|praia|água|navio|naufrágio/.test(description)) {
+    if (sceneType === "lighthouse") drawLighthouse(context, time, accent);
+    else if (sceneType === "forest") drawTrees(context, time, accent);
+    else if (sceneType === "city") drawCity(context, time);
+    else if (sceneType === "mountain") drawMountains(context, time, accent);
+    else if (sceneType === "pyramid") drawPyramids(context, time, accent);
+    else if (sceneType === "desert") drawDesert(context, time, accent);
+    else if (sceneType === "laboratory") drawLaboratory(context, time, accent);
+    else if (sceneType === "finance") drawFinance(context, time, accent);
+    else if (sceneType === "technology") drawTechnology(context, time, accent);
+    else if (sceneType === "books") drawBooks(context, time, accent);
+    else if (sceneType === "history") drawRuins(context, time, accent);
+    else if (sceneType === "castle") drawCastle(context, time, accent);
+    else if (sceneType === "mystery") drawMystery(context, time, accent);
+    else if (sceneType === "horror") drawHauntedHouse(context, time, accent);
+    else if (sceneType === "volcano") drawVolcano(context, time, accent);
+    else if (sceneType === "ship") drawShip(context, time, accent);
+    else if (sceneType === "animal") drawAnimal(context, time, accent, segment.visualText || normalizeVisual(`${segment.title} ${segment.visual} ${segment.text}`));
+    else if (sceneType === "water") {
       const horizon = 930;
       context.fillStyle = "#0b1115";
       context.beginPath();
@@ -227,7 +800,7 @@
       }
       context.globalAlpha = 1;
     } else {
-      const celestial = /lua|estrela|universo|planeta|espaço|galáxia/.test(description);
+      const celestial = sceneType === "space";
       context.globalAlpha = 0.85;
       for (let index = 0; index < 28; index += 1) {
         const x = (index * 379 + 130) % WIDTH;
@@ -454,6 +1027,10 @@
       }
       const videoDuration = Math.max(project.durationSeconds, Math.ceil(voiceBuffer.duration));
       const timeline = makeTimeline(narrationSegments, voiceBuffer.duration);
+      timeline.forEach((segment) => {
+        segment.visualText = normalizeVisual(`${segment.title} ${segment.visual} ${segment.text}`);
+        segment.visualType = classifySceneVisual(segment, project);
+      });
       const cues = setProjectTimings(project, timeline, voiceBuffer.duration, videoDuration);
       canvasStream = canvas.captureStream(FPS);
       const audioDestination = audioContext.createMediaStreamDestination();
@@ -555,5 +1132,5 @@
     }
   }
 
-  global.ShortVideoRenderer = { recorderFormat, render };
+  global.ShortVideoRenderer = { recorderFormat, render, classifySceneVisual };
 })(window);
