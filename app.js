@@ -3,9 +3,9 @@
 const MODEL = "gemini-3.8-flash";
 const TTS_MODEL = "gemini-3.8-flash-tts";
 const IMAGE_MODEL = "gemini-nano-banana-2.1";
-const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const API_URL = "/api/gemini";
 const PROJECTS_KEY = "noir-studio-shorts-projects-v1";
-const INTERACTION_POLL_INTERVAL_MS = 5000;
+const INTERACTION_POLL_INTERVAL_MS = 30000;
 const RESPONSE_SCHEMA = {
   type: "object",
   properties: {
@@ -33,7 +33,7 @@ const VISUAL_STYLES = {
   "Ilustração noir": "ilustração noir, alto contraste, formas expressivas e textura de gravura"
 };
 const $ = (id) => document.getElementById(id);
-let apiKey = "";
+let geminiAvailable = false;
 let currentProject = null;
 let currentVideoUrl = "";
 let currentVideoBlob = null;
@@ -56,56 +56,29 @@ function setGenerationStatus(message, visible = true) {
 }
 
 function updateGeminiStatus() {
-  const connected = Boolean(apiKey);
-  $("gemini-status").textContent = connected ? "Chave configurada" : "Conectar Gemini";
-  $("gemini-connect").classList.toggle("connected", connected);
-  $("gemini-connect").setAttribute("aria-label", connected ? "Gerenciar chave Gemini" : "Conectar ao Gemini");
+  $("gemini-status").textContent = geminiAvailable ? "Gemini disponível" : "Serviço indisponível";
+  $("gemini-status").classList.toggle("connected", geminiAvailable);
 }
 
-function openGeminiDialog() {
-  $("gemini-message").textContent = "";
-  $("gemini-key").value = "";
-  $("disconnect-gemini").classList.toggle("hidden", !apiKey);
-  $("gemini-dialog").showModal();
-}
-
-$("gemini-connect").addEventListener("click", openGeminiDialog);
-$("toggle-key").addEventListener("click", (event) => {
-  const input = $("gemini-key");
-  input.type = input.type === "password" ? "text" : "password";
-  event.currentTarget.textContent = input.type === "password" ? "Mostrar" : "Ocultar";
-});
-$("gemini-dialog").addEventListener("close", () => {
-  $("gemini-key").value = "";
-  $("gemini-key").type = "password";
-  $("toggle-key").textContent = "Mostrar";
-});
-$("gemini-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const key = $("gemini-key").value.trim();
-  if (!key && !apiKey) {
-    $("gemini-message").textContent = "Cole sua chave do Google AI Studio para continuar.";
-    $("gemini-key").focus();
-    return;
-  }
+async function checkServiceStatus() {
   try {
-    ShortVideoRenderer.recorderFormat();
+    const response = await fetch("/api/status", { cache: "no-store" });
+    const status = await response.json();
+    geminiAvailable = response.ok && status.geminiConfigured === true;
   } catch (error) {
-    showToast(error.message);
-    return;
+    geminiAvailable = false;
   }
-  if (key) apiKey = key;
   updateGeminiStatus();
-  $("gemini-dialog").close();
-  showToast("Chave definida apenas para esta página.");
-});
-$("disconnect-gemini").addEventListener("click", () => {
-  apiKey = "";
-  updateGeminiStatus();
-  $("gemini-dialog").close();
-  showToast("Chave removida da memória desta página.");
-});
+}
+
 $("help-button").addEventListener("click", () => $("help-dialog").showModal());
+
+function geminiFetch(path = "", options = {}) {
+  return fetch(`${API_URL}${path}`, {
+    ...options,
+    credentials: "same-origin"
+  });
+}
 
 function buildPrompt(settings) {
   const targetWords = Math.round(settings.duration * 2.15);
@@ -140,12 +113,12 @@ function extractGeminiText(data) {
 
 function apiError(response, body) {
   if (response.status === 401 || response.status === 403) {
-    return "A chave Gemini foi recusada. Confira a chave e as restrições da API.";
+    return "O Gemini recusou a credencial configurada pelo site. O administrador deve verificar a chave e as permissões da API.";
   }
   if (response.status === 429) {
-    return "A cota gratuita ou o limite do Gemini foi atingido. Confira os limites da sua conta e tente novamente.";
+    return "O limite de uso do site ou a cota Gemini foi atingido. O administrador deve verificar os limites configurados.";
   }
-  if (response.status === 404) return "Um dos modelos Gemini necessários não está disponível para esta chave ou região.";
+  if (response.status === 404) return "Um modelo Gemini necessário não está disponível para o serviço configurado. O administrador deve verificar o acesso aos modelos.";
   const detail = body && body.error && typeof body.error.message === "string" ? ` ${body.error.message}` : "";
   return `Gemini retornou erro (${response.status}).${detail}`;
 }
@@ -193,9 +166,8 @@ function retryableGeminiFailure(error) {
 }
 
 async function deleteInteraction(interactionId) {
-  const response = await fetch(`${API_URL}/${encodeURIComponent(interactionId)}`, {
+  const response = await geminiFetch(`/${encodeURIComponent(interactionId)}`, {
     method: "DELETE",
-    headers: { "x-goog-api-key": apiKey }
   });
   if (!response.ok) throw new Error(apiError(response, null));
 }
@@ -215,9 +187,8 @@ async function waitForInteraction(interaction, onStatus) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
     try {
-      response = await fetch(`${API_URL}/${encodeURIComponent(current.id)}`, {
+      response = await geminiFetch(`/${encodeURIComponent(current.id)}`, {
         method: "GET",
-        headers: { "x-goog-api-key": apiKey },
         signal: controller.signal
       });
     } catch (error) {
@@ -263,9 +234,9 @@ async function generateWithGemini(settings) {
       const timeout = setTimeout(() => controller.abort(), 30000);
       let response;
       try {
-        response = await fetch(API_URL, {
+        response = await geminiFetch("", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             model: MODEL,
             input: buildPrompt(settings),
@@ -569,9 +540,8 @@ $("video-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   if (!form.reportValidity()) return;
-  if (!apiKey) {
-    openGeminiDialog();
-    $("gemini-message").textContent = "Conecte uma chave para gerar com o Gemini.";
+  if (!geminiAvailable) {
+    showToast("O serviço Gemini está indisponível. Tente novamente mais tarde.");
     return;
   }
   const values = new FormData(form);
@@ -717,9 +687,9 @@ async function generateNarration(project) {
   const timeout = setTimeout(() => controller.abort(), 120000);
   let response;
   try {
-    response = await fetch(API_URL, {
+    response = await geminiFetch("", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: TTS_MODEL,
         input: [{
@@ -846,9 +816,9 @@ async function generateAIImage(scene, project, onStatus) {
   const timeout = setTimeout(() => controller.abort(), 60000);
   let response;
   try {
-    response = await fetch(API_URL, {
+    response = await geminiFetch("", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: IMAGE_MODEL,
         input: imageGenerationPrompt(scene, project),
@@ -915,6 +885,63 @@ async function generateAIImage(scene, project, onStatus) {
   }
 }
 
+async function generateGenericImage(scene, project) {
+  const palettes = {
+    "Cinema sombrio": ["#101116", "#29212b", "#c3f261"],
+    "Arquivo documental": ["#111515", "#343128", "#d9c98b"],
+    "Ilustração noir": ["#111117", "#28243a", "#bcb2ff"]
+  };
+  const [base, shadow, accent] = palettes[project.style] || palettes["Cinema sombrio"];
+  let seed = 0;
+  for (const character of `${scene.title}${scene.visual}`) {
+    seed = (seed * 31 + character.charCodeAt(0)) >>> 0;
+  }
+  const centerX = 280 + seed % 520;
+  const horizon = 1040 + seed % 260;
+  const radius = 210 + seed % 170;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="${base}"/><stop offset="1" stop-color="${shadow}"/>
+      </linearGradient>
+      <radialGradient id="glow">
+        <stop stop-color="${accent}" stop-opacity=".42"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="horizon" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="${accent}" stop-opacity=".14"/><stop offset="1" stop-color="${base}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#background)"/>
+    <circle cx="${centerX}" cy="790" r="${radius * 1.8}" fill="url(#glow)"/>
+    <path d="M0 ${horizon} Q270 ${horizon - 90} 540 ${horizon} T1080 ${horizon - 24} V1920 H0Z" fill="url(#horizon)"/>
+    <path d="M0 ${horizon + 130} Q300 ${horizon - 5} 610 ${horizon + 145} T1080 ${horizon + 95}" fill="none" stroke="${accent}" stroke-opacity=".28" stroke-width="3"/>
+    <circle cx="${centerX}" cy="790" r="${radius}" fill="none" stroke="${accent}" stroke-opacity=".2" stroke-width="2"/>
+    <circle cx="${centerX}" cy="790" r="${radius * 1.35}" fill="none" stroke="${accent}" stroke-opacity=".1" stroke-width="2"/>
+    <path d="M80 240H300M80 240V460M1000 1460H780M1000 1460V1240" fill="none" stroke="${accent}" stroke-opacity=".38" stroke-width="3"/>
+    <rect width="1080" height="1920" fill="none" stroke="#000" stroke-opacity=".46" stroke-width="100"/>
+  </svg>`;
+  const objectUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  const image = new Image();
+  image.src = objectUrl;
+  try {
+    await image.decode();
+  } catch (error) {
+    URL.revokeObjectURL(objectUrl);
+    throw new Error("Não foi possível preparar a ilustração genérica da cena.");
+  }
+  return {
+    image,
+    objectUrl,
+    credit: {
+      source: "fallback",
+      title: "Ilustração genérica",
+      creator: "Noir Studio",
+      license: "Arte gráfica criada localmente",
+      sceneTitle: scene.title
+    }
+  };
+}
+
 async function loadSceneImages(project, onProgress) {
   const loaded = [];
   const usedFiles = new Set();
@@ -923,7 +950,6 @@ async function loadSceneImages(project, onProgress) {
       const scene = project.scenes[index];
       const terms = imageTermsForScene(scene, project);
       let asset = null;
-      let commonsError = null;
       try {
         if (terms) {
           onProgress(index, "Buscando no Wikimedia Commons");
@@ -1025,18 +1051,18 @@ async function loadSceneImages(project, onProgress) {
           }
         }
       } catch (error) {
-        commonsError = error;
         console.warn(`A busca ou o download da imagem do Wikimedia Commons falhou para "${scene.title}".`, error);
       }
       if (!asset) {
-        onProgress(index + 1, "Imagem ausente no Commons; gerando com Gemini");
+        onProgress(index + 1, "Sem imagem temática no Commons; tentando o Gemini");
         try {
           asset = await generateAIImage(scene, project, (message) => {
             onProgress(index + 1, `Gemini: ${message}`);
           });
         } catch (error) {
-          const reason = commonsError ? ` A consulta ao Commons também falhou: ${commonsError.message}` : "";
-          throw new Error(`Não foi encontrada uma imagem adequada no Wikimedia Commons para “${scene.title}” e o Gemini não conseguiu gerar uma substituta.${reason} ${error.message}`);
+          console.warn(`Não foi possível gerar uma imagem para "${scene.title}"; usando uma ilustração genérica.`, error);
+          onProgress(index + 1, "Imagem temática indisponível; usando uma ilustração genérica");
+          asset = await generateGenericImage(scene, project);
         }
       }
       loaded.push(asset);
@@ -1053,9 +1079,8 @@ async function loadSceneImages(project, onProgress) {
 }
 
 async function renderProjectVideo(project) {
-  if (!apiKey) {
-    openGeminiDialog();
-    $("gemini-message").textContent = "Conecte uma chave Gemini para gerar a narração.";
+  if (!geminiAvailable) {
+    showToast("O serviço Gemini está indisponível. Tente novamente mais tarde.");
     return;
   }
   if ($("render-video").disabled) return;
@@ -1063,7 +1088,7 @@ async function renderProjectVideo(project) {
   $("render-video").textContent = "Preparando vídeo...";
   try {
     setGenerationStatus("Roteiro pronto. Buscando imagens para as cenas...", false);
-    showVideoProgress("Buscando imagens no Wikimedia Commons; o Gemini será usado como alternativa...", 5);
+    showVideoProgress("Buscando imagens no Wikimedia Commons; o Gemini e uma ilustração local são alternativas...", 5);
     const sceneImages = await loadSceneImages(project, (completed, phase) => {
       showVideoProgress(`${phase} · ${completed}/${project.scenes.length}`, 5 + Math.floor(completed / project.scenes.length * 15));
     });
@@ -1071,10 +1096,15 @@ async function renderProjectVideo(project) {
     let rendered;
     try {
       const generatedImages = sceneImages.filter((asset) => asset.credit.source === "gemini").length;
+      const commonsImages = sceneImages.filter((asset) => asset.credit.source === "commons").length;
+      const genericImages = sceneImages.filter((asset) => asset.credit.source === "fallback").length;
+      const imageSummary = [
+        commonsImages && `${commonsImages} do Commons`,
+        generatedImages && `${generatedImages} gerada(s) pelo Gemini`,
+        genericImages && `${genericImages} genérica(s)`
+      ].filter(Boolean).join(" · ");
       showVideoProgress(
-        generatedImages
-          ? `${sceneImages.length - generatedImages} imagens do Commons e ${generatedImages} gerada(s) pelo Gemini. Gerando narração...`
-          : "Imagens encontradas no Commons. Gerando narração com Gemini...",
+        `${imageSummary}. Gerando narração...`,
         20
       );
       const narrationAudio = await generateNarration(project);
@@ -1122,4 +1152,4 @@ $("new-project").addEventListener("click", () => {
 });
 
 renderProjects();
-updateGeminiStatus();
+checkServiceStatus();
