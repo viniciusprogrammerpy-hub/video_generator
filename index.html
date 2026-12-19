@@ -31,7 +31,7 @@
     <main class="main-content">
       <header class="topbar">
         <div class="breadcrumbs"><span>Workspace</span><span>/</span><strong id="breadcrumb-current">Criar Short</strong></div>
-        <div class="topbar-actions"><span class="save-status">● <span id="save-status">Local</span></span><button class="gemini-connect" id="gemini-connect" type="button"><span class="gemini-dot"></span><span id="gemini-status">Conectar Gemini</span></button><button class="help-button" id="help-button" type="button" aria-label="Ajuda">?</button></div>
+        <div class="topbar-actions"><span class="save-status">● <span id="save-status">Local</span></span><span class="gemini-connect" id="gemini-status" role="status" aria-live="polite"><span class="gemini-dot"></span>Verificando serviço...</span><button class="help-button" id="help-button" type="button" aria-label="Ajuda">?</button></div>
       </header>
 
       <section class="page-section" id="studio-page">
@@ -62,7 +62,7 @@
               </div>
               <div class="field-group"><label for="video-style">Estética visual</label><select id="video-style" name="style"><option>Cinema sombrio</option><option>Arquivo documental</option><option>Ilustração noir</option></select></div>
               <div class="captions-notice"><span>✓</span><div><strong>Legendas em português (BR)</strong><small>Queimadas no vídeo + arquivo SRT</small></div></div>
-              <div class="form-footer"><span>✦ Gemini · cota gratuita*</span><button class="generate-button" id="generate-button" type="submit"><span id="generate-label">Gerar vídeo final</span><b>↗</b></button></div>
+              <div class="form-footer"><span>✦ Serviço Gemini do estúdio</span><button class="generate-button" id="generate-button" type="submit"><span id="generate-label">Gerar vídeo final</span><b>↗</b></button></div>
               <div class="generation-status hidden" id="generation-status" role="status" aria-live="polite"><span id="generation-status-label"></span><progress></progress></div>
             </form>
           </section>
@@ -85,29 +85,18 @@
             <div class="preview-foot"><span>FEITO PARA HISTÓRIAS SEM ROSTO.</span><span>1080P · 9:16</span></div>
           </section>
         </div>
-        <div class="bottom-note" id="bottom-note"><span>i</span><p><strong>O arquivo inclui narração, trilha, imagens e legendas queimadas.</strong> O estúdio prioriza imagens abertas do Wikimedia Commons e gera uma imagem com Gemini quando não encontra uma adequada. A geração de imagens não está disponível na cota gratuita da API e pode gerar cobrança no Google. Revise as imagens e os créditos antes de publicar; mantenha esta página aberta durante a renderização.</p></div>
+        <div class="bottom-note" id="bottom-note"><span>i</span><p><strong>O arquivo inclui narração, trilha, imagens e legendas queimadas.</strong> O estúdio usa uma chave Gemini protegida no servidor, sem pedir uma chave aos visitantes. O administrador do serviço define os limites de uso e pode encerrar o acesso quando a cota do Gemini acabar. Revise imagens e créditos; mantenha esta página aberta durante a renderização.</p></div>
       </section>
 
       <section class="page-section projects-page hidden" id="projects-page">
         <div class="eyebrow"><span></span> SUA BIBLIOTECA</div><h1>Histórias em <em>construção.</em></h1><p class="projects-intro">Projetos salvos neste navegador.</p>
         <div class="projects-grid" id="projects-grid"></div><div class="projects-empty hidden" id="projects-empty"><h2>Seus Shorts salvos aparecerão aqui.</h2><button class="generate-button" type="button" data-page="studio">Criar um Short ↗</button></div>
       </section>
-      <footer class="app-footer"><span>NOIR STUDIO · SUAS IDEIAS, SUAS HISTÓRIAS.</span><span>CHAVE GEMINI NÃO É SALVA NO NAVEGADOR.</span></footer>
+      <footer class="app-footer"><span>NOIR STUDIO · SUAS IDEIAS, SUAS HISTÓRIAS.</span><span>CHAVE DA API PROTEGIDA NO SERVIDOR.</span></footer>
     </main>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <dialog class="modal" id="gemini-dialog">
-    <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form>
-    <div class="modal-mark">✦</div><span class="result-kicker">GEMINI · COTA GRATUITA*</span><h2>Conecte o Gemini<br>ao seu estúdio.</h2>
-    <p>Use uma chave própria do Google AI Studio. Roteiro, narração e imagens de fallback vão diretamente ao Gemini; as buscas de imagens licenciadas consultam o Wikimedia Commons.</p>
-    <form id="gemini-form"><label for="gemini-key">Sua chave da API Gemini</label><div class="key-field"><input id="gemini-key" type="password" autocomplete="off" placeholder="Cole sua chave do Google AI Studio"><button id="toggle-key" type="button">Mostrar</button></div>
-      <small>A chave fica apenas na memória desta página; é apagada ao recarregar ou fechar.</small>
-      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Criar ou copiar uma chave no Google AI Studio ↗</a>
-      <div class="privacy-warning"><strong>Importante:</strong> para acompanhar a fila do Gemini, o roteiro é temporariamente armazenado no serviço (até 1 dia no nível gratuito) e a aplicação solicita sua exclusão após recebê-lo. Na cota gratuita, o Google pode usar solicitações e respostas para melhorar os serviços e permitir revisão humana. Não envie conteúdo pessoal, confidencial ou sensível. Use uma chave exclusiva, restrinja-a à Gemini API e confira os limites da sua região.</div>
-      <div class="modal-actions"><button class="disconnect-button hidden" id="disconnect-gemini" type="button">Desconectar</button><button class="dialog-ok" type="submit">Entendi · conectar nesta página</button></div><div class="modal-message" id="gemini-message" role="status"></div>
-    </form>
-  </dialog>
-  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Vídeo completo,<br>pronto para exportar.</h2><p>O Gemini cria o roteiro e a narração. O estúdio busca imagens licenciadas no Wikimedia Commons e, se não encontrar uma adequada para alguma cena, gera uma imagem com Gemini. Imagens geradas por IA são identificadas nos créditos finais. A geração de imagens não está disponível na cota gratuita da API e pode gerar cobrança no Google. O estúdio monta a trilha instrumental, queima as legendas e exporta o vídeo vertical. As interações de geração são temporariamente armazenadas para acompanhar a fila e excluídas quando possível. O arquivo fica neste dispositivo; faça upload para o YouTube manualmente.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
+  <dialog class="modal" id="help-dialog"><form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Fechar">×</button></form><div class="modal-mark">✳</div><span class="result-kicker">NOIR STUDIO</span><h2>Vídeo completo,<br>pronto para exportar.</h2><p>O site usa uma chave Gemini protegida no servidor, sem pedir uma chave aos visitantes. O servidor intermedeia roteiro, narração e geração de imagens; o Wikimedia Commons fornece fotos licenciadas quando disponíveis. O administrador do site paga e configura o uso da API e pode estabelecer limites. Revise as imagens, créditos e roteiro antes de publicar; o upload ao YouTube é manual.</p><form method="dialog"><button class="dialog-ok">Entendi</button></form></dialog>
 </body>
 </html>

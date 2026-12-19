@@ -762,7 +762,7 @@
 
   function drawVisual(context, segment, time) {
     if (!segment.sceneImage) {
-      throw new Error("Uma imagem da cena não foi carregada; o renderizador não pode substituí-la por um fundo genérico.");
+      throw new Error("Uma imagem da cena não foi carregada. Tente gerar o projeto novamente.");
     }
     drawImageCover(context, segment.sceneImage, time);
     const photoShade = context.createLinearGradient(0, 0, 0, HEIGHT);
@@ -900,12 +900,13 @@
     context.fillText("CRÉDITOS DAS IMAGENS", WIDTH / 2, 300);
     const credits = project.imageCredits || [];
     const hasGeneratedImages = credits.some((credit) => credit.source === "gemini");
-    const hasCommonsImages = credits.some((credit) => credit.source !== "gemini");
-    const subtitle = hasGeneratedImages && hasCommonsImages
-      ? "Wikimedia Commons · imagens geradas por IA com Google Gemini"
-      : hasGeneratedImages
-        ? "Imagens geradas por IA com Google Gemini"
-        : "Imagens licenciadas · Wikimedia Commons";
+    const hasCommonsImages = credits.some((credit) => credit.source === "commons");
+    const hasGenericImages = credits.some((credit) => credit.source === "fallback");
+    const subtitle = [
+      hasCommonsImages && "Wikimedia Commons",
+      hasGeneratedImages && "imagens geradas por IA com Google Gemini",
+      hasGenericImages && "ilustrações genéricas do Noir Studio"
+    ].filter(Boolean).join(" · ");
     context.fillStyle = "#f4f1f5";
     context.font = "400 24px 'DM Sans', sans-serif";
     context.fillText(subtitle, WIDTH / 2, 348);
@@ -917,7 +918,8 @@
       context.fillStyle = accent;
       context.font = "600 20px 'DM Sans', sans-serif";
       const sourceLabel = credit.source === "gemini" ? " · IMAGEM GERADA POR IA" : "";
-      context.fillText(`CENA ${String(index + 1).padStart(2, "0")} · ${credit.sceneTitle}${sourceLabel}`, 76, top, 920);
+      const label = credit.source === "fallback" ? " · ILUSTRAÇÃO GENÉRICA" : sourceLabel;
+      context.fillText(`CENA ${String(index + 1).padStart(2, "0")} · ${credit.sceneTitle}${label}`, 76, top, 920);
       context.fillStyle = "#f4f1f5";
       context.font = "600 28px 'Space Grotesk', sans-serif";
       wrapLines(context, credit.title, 920, 2).forEach((line, lineIndex) =>
@@ -928,6 +930,9 @@
       if (credit.source === "gemini") {
         context.fillText("Gerada por Google Gemini · conteúdo sintético", 76, top + 115, 920);
         context.fillText("Inclui marca d'água SynthID", 76, top + 146, 920);
+      } else if (credit.source === "fallback") {
+        context.fillText("Arte abstrata criada localmente pelo Noir Studio", 76, top + 115, 920);
+        context.fillText("Imagem ilustrativa; não representa a cena específica", 76, top + 146, 920);
       } else {
         context.fillText(`Autor: ${credit.creator} · Licença: ${credit.license}`, 76, top + 115, 920);
         context.fillStyle = "rgba(238,234,242,.72)";
